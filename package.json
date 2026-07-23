@@ -1,0 +1,45 @@
+{
+  "name": "codeup-mr-cli",
+  "version": "0.1.0",
+  "description": "CLI for safely managing Alibaba Cloud Yunxiao Codeup merge requests",
+  "license": "MIT",
+  "author": "yoke233",
+  "type": "module",
+  "bin": {
+    "codeup-mr-cli": "dist/index.js",
+    "codeup": "dist/index.js"
+  },
+  "files": ["dist", "skills", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepack": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "mcporter": "0.12.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yoke233/codeup-mr-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yoke233/codeup-mr-cli/issues"
+  },
+  "homepage": "https://github.com/yoke233/codeup-mr-cli#readme",
+  "keywords": ["codeup", "yunxiao", "merge-request", "cli", "mcp"]
+}

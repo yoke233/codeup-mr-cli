@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codeup MR CLI"
+  short_description: "使用 CLI 安全管理云效 Codeup 合并请求"
+  default_prompt: "Use $codeup-mr-cli to inspect and safely manage a Yunxiao Codeup merge request."
