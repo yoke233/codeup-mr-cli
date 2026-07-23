@@ -93,4 +93,24 @@ npx -y codeup-mr-cli@latest mr comment --mr 42 --patchset-id '<patchset-biz-id>'
 
 ## Codex Skill
 
-仓库内置技能位于 [`skills/codeup-mr-cli`](./skills/codeup-mr-cli)。将这个目录安装到 Codex skills 后，即可通过 `$codeup-mr-cli` 引导 Agent 正确、安全地使用本工具。
+仓库内置技能位于 [`skills/codeup-mr-cli`](./skills/codeup-mr-cli)。安装后即可通过 `$codeup-mr-cli` 引导 Agent 正确、安全地使用本工具。
+
+使用 [skills.sh](https://skills.sh/) 的 CLI 安装到当前项目：
+
+```powershell
+npx -y skills add yoke233/codeup-mr-cli --skill codeup-mr-cli
+```
+
+```sh
+npx -y skills add yoke233/codeup-mr-cli --skill codeup-mr-cli
+```
+
+安装到用户级 Codex：
+
+```powershell
+npx -y skills add yoke233/codeup-mr-cli --skill codeup-mr-cli --agent codex --global --yes
+```
+
+```sh
+npx -y skills add yoke233/codeup-mr-cli --skill codeup-mr-cli --agent codex --global --yes
+```
