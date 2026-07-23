@@ -1,6 +1,6 @@
 {
   "name": "codeup-mr-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI for safely managing Alibaba Cloud Yunxiao Codeup merge requests",
   "license": "MIT",
   "author": "yoke233",

@@ -17,6 +17,12 @@ class FakeMcp implements McpPort {
 
   async call(tool: string, args: JsonObject, options: McpCallOptions): Promise<unknown> {
     this.calls.push({ tool, args, options });
+    if (tool === "get_current_organization_info") {
+      return { structuredContent: { lastOrganization: "auto-org", userName: "tester" } };
+    }
+    if (tool === "get_user_organizations") {
+      return { structuredContent: [{ id: "auto-org", name: "Example" }] };
+    }
     return { structuredContent: { ok: true } };
   }
 
@@ -86,6 +92,49 @@ describe("codeup CLI", () => {
       tool: "list_change_requests",
       args: { organizationId: "default-org", projectIds: "default-repo", state: "opened", page: 2 },
     });
+  });
+
+  it("未配置组织时通过 organization-management 自动获取", async () => {
+    const mcp = new FakeMcp();
+    const module = new CodeupMrModule(mcp, new FakeOpenApi());
+    const configWithoutOrganization = { ...config };
+    delete configWithoutOrganization.defaultOrganizationId;
+
+    await runCli(["mr", "list"], module, configWithoutOrganization, io());
+
+    expect(mcp.calls.map((call) => call.tool)).toEqual([
+      "get_current_organization_info",
+      "list_change_requests",
+    ]);
+    expect(mcp.calls[1]?.args.organizationId).toBe("auto-org");
+  });
+
+  it("organization current 和 list 暴露只读组织查询", async () => {
+    const mcp = new FakeMcp();
+    const module = new CodeupMrModule(mcp, new FakeOpenApi());
+    const currentOutput = io();
+    const listOutput = io();
+
+    await runCli(["organization", "current"], module, config, currentOutput);
+    await runCli(["organization", "list"], module, config, listOutput);
+
+    expect(mcp.calls.map((call) => call.tool)).toEqual([
+      "get_current_organization_info",
+      "get_user_organizations",
+    ]);
+    expect(currentOutput.output.join("")).toContain('"lastOrganization": "auto-org"');
+    expect(listOutput.output.join("")).toContain('"name": "Example"');
+  });
+
+  it("organization 子命令 help 不访问 MCP", async () => {
+    const mcp = new FakeMcp();
+    const module = new CodeupMrModule(mcp, new FakeOpenApi());
+    const output = io();
+
+    await runCli(["organization", "current", "--help"], module, config, output);
+
+    expect(mcp.calls).toHaveLength(0);
+    expect(output.output.join("")).toContain("codeup organization current");
   });
 
   it("非交互 Merge 被拒绝且不写入", async () => {

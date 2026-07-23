@@ -56,6 +56,21 @@ function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function currentOrganizationId(value: unknown): string | undefined {
+  const root = unwrapMcpResult(value);
+  const candidates = [
+    root,
+    isRecord(root) ? root.data : undefined,
+    isRecord(root) ? root.result : undefined,
+  ];
+  for (const candidate of candidates) {
+    if (!isRecord(candidate)) continue;
+    const id = candidate.lastOrganization ?? candidate.organizationId ?? candidate.id;
+    if (typeof id === "string" && id.trim()) return id;
+  }
+  return undefined;
+}
+
 function patchsetArray(value: unknown): unknown[] | undefined {
   if (Array.isArray(value)) return value;
   if (!isRecord(value)) return undefined;
@@ -94,6 +109,37 @@ export class CodeupMrModule {
     private readonly mcp: McpPort,
     private readonly openApi: OpenApiPort,
   ) {}
+
+  async currentOrganization(): Promise<unknown> {
+    try {
+      const result = await this.mcp.call("get_current_organization_info", {}, { write: false });
+      return unwrapMcpResult(result);
+    } catch (error) {
+      throw classifyExternalError(error, "读取当前组织", false);
+    }
+  }
+
+  async resolveCurrentOrganizationId(): Promise<string> {
+    const organization = await this.currentOrganization();
+    const id = currentOrganizationId(organization);
+    if (!id) {
+      throw new CodeupError(
+        "VALIDATION",
+        "云效未返回当前组织 ID；请使用 --organization 或 YUNXIAO_ORGANIZATION_ID",
+        organization,
+      );
+    }
+    return id;
+  }
+
+  async listOrganizations(): Promise<unknown> {
+    try {
+      const result = await this.mcp.call("get_user_organizations", {}, { write: false });
+      return unwrapMcpResult(result);
+    } catch (error) {
+      throw classifyExternalError(error, "列出组织", false);
+    }
+  }
 
   async create(input: CreateMrInput): Promise<unknown> {
     try {

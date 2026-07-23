@@ -16,7 +16,9 @@ function isHelpRequest(argv: string[]): boolean {
   return (
     argv.length === 0 ||
     (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) ||
-    (argv.length === 3 && argv[0] === "mr" && (argv[2] === "--help" || argv[2] === "-h"))
+    (argv.length === 3 &&
+      (argv[0] === "mr" || argv[0] === "organization") &&
+      (argv[2] === "--help" || argv[2] === "-h"))
   );
 }
 
@@ -27,11 +29,13 @@ const usage = `用法:
   codeup mr comment --organization <id> --repo <id|path> --mr <local-id> --body <text>
   codeup mr review  --organization <id> --repo <id|path> --mr <local-id> --action comment|approve|request-changes
   codeup mr merge   --organization <id> --repo <id|path> --mr <local-id> [--method squash]
+  codeup organization current
+  codeup organization list
 
 环境变量:
   YUNXIAO_ACCESS_TOKEN  必填（云效官方 MCP 变量名）
   ALIBABA_CLOUD_YUNXIAO_HUMAN_ACCESS_TOKEN  Review/Merge 专用人工令牌
-  YUNXIAO_ORGANIZATION_ID  可选默认组织
+  YUNXIAO_ORGANIZATION_ID  可选默认组织；未设置时通过 organization-management 自动获取
   CODEUP_REPOSITORY_ID  可作为默认仓库
   CODEUP_MCP_URL / CODEUP_API_BASE_URL / CODEUP_API_MODE
 `;
@@ -66,12 +70,18 @@ function positiveInteger(value: string | undefined, flag: string): number | unde
   return parsed;
 }
 
-function commonRef(values: Values, config: CodeupConfig) {
+async function organizationId(
+  values: Values,
+  config: CodeupConfig,
+  module: CodeupMrModule,
+): Promise<string> {
+  const configured = values.organization as string | undefined ?? config.defaultOrganizationId;
+  return configured ? configured : module.resolveCurrentOrganizationId();
+}
+
+async function commonRef(values: Values, config: CodeupConfig, module: CodeupMrModule) {
   return {
-    organizationId: requireText(
-      values.organization as string | undefined ?? config.defaultOrganizationId,
-      "--organization",
-    ),
+    organizationId: await organizationId(values, config, module),
     repositoryId: requireText(
       values.repo as string | undefined ?? config.defaultRepositoryId,
       "--repo",
@@ -125,8 +135,24 @@ export async function runCli(
     io.stdout(usage);
     return 0;
   }
+  if (argv[0] === "organization") {
+    if (argv.length !== 2) {
+      throw new CodeupError("VALIDATION", "必须指定 codeup organization current|list");
+    }
+    const result =
+      argv[1] === "current"
+        ? await module.currentOrganization()
+        : argv[1] === "list"
+          ? await module.listOrganizations()
+          : undefined;
+    if (result === undefined) {
+      throw new CodeupError("VALIDATION", `未知的 organization 命令: ${argv[1]}`);
+    }
+    io.stdout(`${render(result)}\n`);
+    return 0;
+  }
   if (argv[0] !== "mr" || !argv[1]) {
-    throw new CodeupError("VALIDATION", "必须指定 codeup mr <command>");
+    throw new CodeupError("VALIDATION", "必须指定 codeup mr <command> 或 codeup organization <command>");
   }
 
   const command = argv[1];
@@ -146,10 +172,7 @@ export async function runCli(
         "ai-review": { type: "boolean", default: false },
       });
       result = await module.create({
-        organizationId: requireText(
-          values.organization as string | undefined ?? config.defaultOrganizationId,
-          "--organization",
-        ),
+        organizationId: await organizationId(values, config, module),
         repositoryId: requireText(
           values.repo as string | undefined ?? config.defaultRepositoryId,
           "--repo",
@@ -183,10 +206,7 @@ export async function runCli(
       const page = positiveInteger(values.page as string | undefined, "--page");
       const perPage = positiveInteger(values["per-page"] as string | undefined, "--per-page");
       result = await module.list({
-        organizationId: requireText(
-          values.organization as string | undefined ?? config.defaultOrganizationId,
-          "--organization",
-        ),
+        organizationId: await organizationId(values, config, module),
         ...(typeof values.repo === "string"
           ? { repositoryId: values.repo }
           : config.defaultRepositoryId
@@ -201,7 +221,7 @@ export async function runCli(
     }
     case "show": {
       const values = parse(args, { ...commonOptions(), mr: { type: "string" } });
-      result = await module.show(commonRef(values, config));
+      result = await module.show(await commonRef(values, config, module));
       break;
     }
     case "comment": {
@@ -213,7 +233,7 @@ export async function runCli(
         "patchset-id": { type: "string" },
       });
       result = await module.comment({
-        ...commonRef(values, config),
+        ...(await commonRef(values, config, module)),
         content: requireText(await body(values), "--body 或 --body-file"),
         ...(typeof values["patchset-id"] === "string"
           ? { patchsetId: values["patchset-id"] }
@@ -243,7 +263,7 @@ export async function runCli(
       const confirmed = await io.confirm(`确认以人工身份提交 ${action} Review？[y/N] `);
       if (!confirmed) throw new CodeupError("CONFIRMATION_REQUIRED", "用户取消 Review");
       result = await module.review({
-        ...commonRef(values, config),
+        ...(await commonRef(values, config, module)),
         action: action as ReviewAction,
         ...(comment === undefined ? {} : { comment }),
       });
@@ -267,7 +287,7 @@ export async function runCli(
       const confirmed = await io.confirm("这将合并 MR，确认继续？[y/N] ");
       if (!confirmed) throw new CodeupError("CONFIRMATION_REQUIRED", "用户取消合并");
       result = await module.merge({
-        ...commonRef(values, config),
+        ...(await commonRef(values, config, module)),
         method: method as MergeMethod,
         confirmed: true,
         ...(typeof values.message === "string" ? { message: values.message } : {}),

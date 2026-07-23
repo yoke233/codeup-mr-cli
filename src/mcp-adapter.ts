@@ -3,6 +3,8 @@ import { CodeupError, classifyExternalError } from "./errors.js";
 import type { JsonObject, McpCallOptions, McpPort } from "./types.js";
 
 const allowedTools = [
+  "get_current_organization_info",
+  "get_user_organizations",
   "create_change_request",
   "list_change_requests",
   "get_change_request",
@@ -23,7 +25,7 @@ export class YunxiaoMcpAdapter implements McpPort {
 
   private getRuntime(): Promise<Runtime> {
     this.runtimePromise ??= createRuntime({
-      clientInfo: { name: "factory-codeup-cli", version: "0.0.1" },
+      clientInfo: { name: "codeup-mr-cli", version: "0.1.1" },
       servers: [this.serverDefinition()],
     });
     return this.runtimePromise;

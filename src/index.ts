@@ -11,13 +11,15 @@ import { CodeupOpenApiAdapter } from "./openapi-adapter.js";
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv.length === 1 && (argv[0] === "--version" || argv[0] === "-v")) {
-    process.stdout.write("0.1.0\n");
+    process.stdout.write("0.1.1\n");
     return 0;
   }
   if (
     argv.length === 0 ||
     (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) ||
-    (argv.length === 3 && argv[0] === "mr" && (argv[2] === "--help" || argv[2] === "-h"))
+    (argv.length === 3 &&
+      (argv[0] === "mr" || argv[0] === "organization") &&
+      (argv[2] === "--help" || argv[2] === "-h"))
   ) {
     process.stdout.write(usage);
     return 0;

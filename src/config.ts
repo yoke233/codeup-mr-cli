@@ -52,7 +52,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): CodeupConfig {
     env.CODEUP_ORGANIZATION_ID;
   const mcpUrl =
     env.CODEUP_MCP_URL ??
-    "https://openapi-rdc.aliyuncs.com/ai/mcp?toolsets=code-management";
+    "https://openapi-rdc.aliyuncs.com/ai/mcp?toolsets=organization-management,code-management";
   const apiBaseUrl = env.CODEUP_API_BASE_URL ?? "https://openapi-rdc.aliyuncs.com";
 
   return {

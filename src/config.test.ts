@@ -23,6 +23,13 @@ describe("loadConfig", () => {
     ).toThrow(/central/);
   });
 
+  it("默认 MCP endpoint 同时启用组织和代码工具集", () => {
+    const config = loadConfig({ YUNXIAO_ACCESS_TOKEN: "token" });
+    expect(config.mcpUrl).toContain(
+      "toolsets=organization-management,code-management",
+    );
+  });
+
   it("拒绝会泄露 PAT 的非 HTTPS 端点", () => {
     expect(() =>
       loadConfig({

@@ -19,17 +19,31 @@ Require these environment variables for normal MCP-backed operations:
 
 ```powershell
 $env:YUNXIAO_ACCESS_TOKEN = '<PAT>'
-$env:YUNXIAO_ORGANIZATION_ID = '<organization-id>'
+$env:YUNXIAO_ORGANIZATION_ID = '<organization-id>' # optional
 $env:CODEUP_REPOSITORY_ID = '<repository-id-or-path>' # optional
 ```
 
 ```sh
 export YUNXIAO_ACCESS_TOKEN='<PAT>'
-export YUNXIAO_ORGANIZATION_ID='<organization-id>'
+export YUNXIAO_ORGANIZATION_ID='<organization-id>' # optional
 export CODEUP_REPOSITORY_ID='<repository-id-or-path>' # optional
 ```
 
 Never print, log, or repeat token values.
+
+Treat `YUNXIAO_ORGANIZATION_ID` as optional. When no organization is supplied, let the CLI resolve the current organization through the read-only `organization-management` MCP toolset:
+
+```powershell
+npx -y codeup-mr-cli@latest organization current
+npx -y codeup-mr-cli@latest organization list
+```
+
+```sh
+npx -y codeup-mr-cli@latest organization current
+npx -y codeup-mr-cli@latest organization list
+```
+
+If the current organization is not the intended target, select an item from `organization list` and pass its `id` through `--organization`. Never guess when several organizations are plausible.
 
 ## Inspect Before Writing
 
@@ -40,7 +54,7 @@ npx -y codeup-mr-cli@latest mr list --state opened
 npx -y codeup-mr-cli@latest mr show --repo '<repo>' --mr '<local-id>'
 ```
 
-Use `--organization '<id>'` and `--repo '<id-or-path>'` when no defaults are configured.
+Use `--organization '<id>'` to override automatic organization discovery and `--repo '<id-or-path>'` when no repository default is configured.
 If the list is empty, report that result. If it contains multiple candidates, ask the user to select the MR before taking any further action.
 
 ## Create and Comment
@@ -91,11 +105,11 @@ For a Yunxiao Region site, require the user-provided organization endpoint and s
 ```powershell
 $env:CODEUP_API_MODE = 'region'
 $env:CODEUP_API_BASE_URL = 'https://<organization-domain>'
-$env:CODEUP_MCP_URL = 'https://<organization-domain>/ai/mcp?toolsets=code-management'
+$env:CODEUP_MCP_URL = 'https://<organization-domain>/ai/mcp?toolsets=organization-management,code-management'
 ```
 
 ```sh
 export CODEUP_API_MODE='region'
 export CODEUP_API_BASE_URL='https://<organization-domain>'
-export CODEUP_MCP_URL='https://<organization-domain>/ai/mcp?toolsets=code-management'
+export CODEUP_MCP_URL='https://<organization-domain>/ai/mcp?toolsets=organization-management,code-management'
 ```
